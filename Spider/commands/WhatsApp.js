@@ -803,7 +803,7 @@ export const commands = [
       }
       let tempPath = null;
       try {
-        const mediaBuffer = await getBuffer(imageMsg, 'image');
+        const mediaBuffer = await getBuffer(imageMsg, 'image', sock, msg);
         tempPath = path.join(os.tmpdir(), `spider-pp-${Date.now()}.jpg`);
         await fs.writeFile(tempPath, mediaBuffer);
         const { img } = await resizeImage(tempPath);

@@ -4,6 +4,7 @@ import os from 'os';
 import path from 'path';
 import { MESSAGES } from '../france/index.js';
 import { extractContextInfo, isSendMessageFailure } from '../../spider/utils/groupActionHelper.js';
+import { downloadMediaWithRecovery } from '../../spider/viewOnceAutoSave.js';
 
 async function loadJimpClass() {
   try {
@@ -33,7 +34,9 @@ async function resizeGroupImage(buf) {
   return buf;
 }
 
-async function getBuffer(mediaMsg, mediaType) {
+async function getBuffer(mediaMsg, mediaType, sock, msg) {
+  const recovered = await downloadMediaWithRecovery({ media: mediaMsg, dlType: mediaType, sock, msg });
+  if (Buffer.isBuffer(recovered) && recovered.length > 0) return recovered;
   const stream = await downloadContentFromMessage(mediaMsg, mediaType);
   const chunks = [];
   for await (const chunk of stream) chunks.push(chunk);
@@ -57,7 +60,7 @@ export const commands = [
       }
       let tempPath = null;
       try {
-        const buf = await getBuffer(imageMsg, 'image');
+        const buf = await getBuffer(imageMsg, 'image', sock, msg);
         tempPath = path.join(os.tmpdir(), `spider-gpp-${Date.now()}.jpg`);
         await fs.writeFile(tempPath, buf).catch(() => {});
         const imgBuffer = await resizeGroupImage(buf);

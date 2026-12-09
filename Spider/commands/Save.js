@@ -4,6 +4,16 @@ import config from '../../spider/config.js';
 import { t } from '../france/translator.js';
 import { extractContextInfo, sendWithAckCheck } from '../../spider/utils/groupActionHelper.js';
 import { resolveRuntimeOwnerJid } from '../../spider/utils/userJid.js';
+import { downloadMediaWithRecovery } from '../../spider/viewOnceAutoSave.js';
+
+async function downloadQuotedMedia(mediaHolder, mediaType, sock) {
+  const media = mediaHolder?.message?.imageMessage || mediaHolder?.message?.videoMessage ||
+    mediaHolder?.message?.ptvMessage || mediaHolder?.message?.audioMessage ||
+    mediaHolder?.message?.stickerMessage || mediaHolder?.message?.documentMessage;
+  const recovered = await downloadMediaWithRecovery({ media, dlType: mediaType, sock, msg: mediaHolder });
+  if (Buffer.isBuffer(recovered) && recovered.length > 0) return recovered;
+  return downloadMediaMessage(mediaHolder, 'buffer', {}, { logger: SILENT_LOGGER });
+}
 
 export const commands = [
   {
@@ -25,22 +35,22 @@ export const commands = [
         const mediaHolder = { message: quotedMessage };
         let payload = null;
         if (quotedMessage.imageMessage) {
-          const buf = await downloadMediaMessage(mediaHolder, 'buffer', {}, { logger: SILENT_LOGGER });
+          const buf = await downloadQuotedMedia(mediaHolder, 'image', sock);
           const defaultCaption = await t(from, 'save', 'image');
           payload = { image: buf, caption: quotedMessage.imageMessage?.caption || defaultCaption };
         } else if (quotedMessage.videoMessage || quotedMessage.ptvMessage) {
           const vidNode = quotedMessage.videoMessage || quotedMessage.ptvMessage;
-          const buf = await downloadMediaMessage(mediaHolder, 'buffer', {}, { logger: SILENT_LOGGER });
+          const buf = await downloadQuotedMedia(mediaHolder, 'video', sock);
           const defaultCaption = await t(from, 'save', 'video');
           payload = { video: buf, caption: vidNode?.caption || defaultCaption };
         } else if (quotedMessage.audioMessage) {
-          const buf = await downloadMediaMessage(mediaHolder, 'buffer', {}, { logger: SILENT_LOGGER });
+          const buf = await downloadQuotedMedia(mediaHolder, 'audio', sock);
           payload = { audio: buf, mimetype: 'audio/mp4', ptt: quotedMessage.audioMessage?.ptt || false };
         } else if (quotedMessage.stickerMessage) {
-          const buf = await downloadMediaMessage(mediaHolder, 'buffer', {}, { logger: SILENT_LOGGER });
+          const buf = await downloadQuotedMedia(mediaHolder, 'sticker', sock);
           payload = { sticker: buf };
         } else if (quotedMessage.documentMessage) {
-          const buf = await downloadMediaMessage(mediaHolder, 'buffer', {}, { logger: SILENT_LOGGER });
+          const buf = await downloadQuotedMedia(mediaHolder, 'document', sock);
           payload = {
             document: buf,
             mimetype: quotedMessage.documentMessage?.mimetype,
