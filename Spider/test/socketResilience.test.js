@@ -1340,6 +1340,9 @@ test('wrapSendOptionsNormalization normalizes status@broadcast reactions to LID 
 });
 
 test('processStatusMessage prefers canonical LID, skips expired/own statuses, and views cleanly before reacting', async () => {
+  const { default: config } = await import('../../spider/config.js');
+  const previousAutoView = config.AUTO_VIEW;
+  config.AUTO_VIEW = true;
   const { processStatusMessage, seenStatusIds } = await import('../../spider/bc.js');
   const reads = [];
   const sends = [];
@@ -1409,6 +1412,7 @@ test('processStatusMessage prefers canonical LID, skips expired/own statuses, an
     assert.deepEqual(sends[0].opts.statusJidList, ['445566778899@lid']);
     assert.equal(sends[0].content.react.key.participant, '445566778899@lid');
   }
+  config.AUTO_VIEW = previousAutoView;
 });
 
 test('wrapSignalAndSenderKeyGuard handles No session record (unscoped and status scope) without noisy logs and enables Bad MAC retry keys', async () => {
@@ -1609,7 +1613,6 @@ test('ensureAppStateSynced schedules bounded retry when initial sync only comple
   assert.match(infoLogs[0], /Synced 3 app-state collection/);
   assert.match(infoLogs[1], /Synced 2 app-state collection\(s\): critical_unblock_low, regular/);
 });
-
 
 
 
