@@ -105,6 +105,10 @@ docker run -d -p 3000:3000 -e SESSION_ID="your_session" spider-man-md
 
 See `.env.example` and `app.json` for optional API keys and automation toggles.
 
+### Gemini assistant
+
+Spider-Man can use the official Gemini API for the `.gemini` command and optional incoming-message replies. Set `GEMINI_API_KEY` in the deployment secret manager, then enable `GEMINI_AUTO_REPLY=on`. The default `mentions` mode replies when a message contains `@spiderman`; use `GEMINI_AUTO_REPLY_MODE=private` for direct messages only or `all` to reply to every incoming text (use carefully in groups). Gemini replies include quick-reply buttons for asking another question and opening help.
+
 ---
 
 <div align="center">
